@@ -218,18 +218,41 @@ footer {
   Exames Nefro © 2026
 </footer>
 
+
+<script src="padronizador.js"></script>
+
 <script>
 function padronizar() {
-  const texto = document.getElementById("entrada").value.trim();
+  const entrada = document.getElementById("entrada");
+  const resultado = document.getElementById("resultado");
+  const status = document.getElementById("status");
+
+  const texto = entrada.value.trim();
 
   if (!texto) {
-    document.getElementById("status").textContent =
-      "Cole os exames antes de continuar.";
+    status.textContent = "Cole os exames antes de continuar.";
     return;
   }
 
-  document.getElementById("status").textContent =
-    "Interface criada! O mecanismo de padronização será configurado na próxima etapa.";
+  if (!window.EXAMES_NEFRO) {
+    status.textContent = "Erro ao carregar o sistema.";
+    return;
+  }
+
+  const resposta = window.EXAMES_NEFRO.processar(texto);
+
+  if (!resposta.sucesso) {
+    resultado.textContent = resposta.pendentes
+      ? "Informações não reconhecidas:\n" +
+        resposta.pendentes.join("\n")
+      : "Nenhum exame reconhecido.";
+
+    status.textContent = resposta.mensagem;
+    return;
+  }
+
+  resultado.textContent = resposta.resultado;
+  status.textContent = "Processamento concluído. Confira os valores.";
 }
 
 function limpar() {
@@ -240,17 +263,24 @@ function limpar() {
     "Campos limpos.";
 }
 
-function copiar() {
+async function copiar() {
   const texto = document.getElementById("resultado").textContent;
+  const status = document.getElementById("status");
 
-  if (!texto || texto === "O resultado aparecerá aqui.") return;
+  if (!texto || texto === "O resultado aparecerá aqui.") {
+    status.textContent = "Não há resultado para copiar.";
+    return;
+  }
 
-  navigator.clipboard.writeText(texto).then(() => {
-    document.getElementById("status").textContent =
-      "Resultado copiado!";
-  });
+  try {
+    await navigator.clipboard.writeText(texto);
+    status.textContent = "Resultado copiado!";
+  } catch {
+    status.textContent = "Não foi possível copiar automaticamente.";
+  }
 }
 </script>
+
 
 </body>
 </html>
