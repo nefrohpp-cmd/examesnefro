@@ -1,0 +1,256 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exames Nefro</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #f4f8f6;
+  color: #183c32;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  background: white;
+  padding: 20px;
+  border-bottom: 1px solid #e0eae5;
+}
+
+.topo {
+  max-width: 850px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  background: #167b60;
+  color: white;
+  width: 45px;
+  height: 45px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 25px;
+}
+
+h1 {
+  font-size: 20px;
+  margin: 0;
+}
+
+header p {
+  margin: 5px 0 0;
+  color: #71847c;
+  font-size: 13px;
+}
+
+main {
+  max-width: 850px;
+  margin: 45px auto;
+  padding: 0 18px;
+}
+
+h2 {
+  font-size: 27px;
+  margin-bottom: 8px;
+}
+
+.descricao {
+  color: #71847c;
+  line-height: 1.6;
+}
+
+.card {
+  background: white;
+  border: 1px solid #e0eae5;
+  border-radius: 15px;
+  padding: 22px;
+  margin-top: 22px;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 12px;
+}
+
+textarea {
+  width: 100%;
+  min-height: 190px;
+  border: 1px solid #d7e3dc;
+  border-radius: 10px;
+  padding: 14px;
+  font: 14px Arial;
+  resize: vertical;
+}
+
+textarea:focus {
+  outline: 2px solid #167b60;
+}
+
+button {
+  border: none;
+  border-radius: 9px;
+  padding: 13px 18px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 12px 5px 0 0;
+}
+
+.principal {
+  background: #167b60;
+  color: white;
+}
+
+.secundario {
+  background: #eaf2ed;
+  color: #245c48;
+}
+
+#resultado {
+  min-height: 90px;
+  padding: 15px;
+  background: #f5f8f6;
+  border: 1px solid #e0eae5;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+#status {
+  color: #71847c;
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+.aviso {
+  background: #fff7e8;
+  color: #795b22;
+  padding: 13px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 20px;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #819189;
+  font-size: 12px;
+}
+
+@media(max-width:600px) {
+  main { margin-top: 28px; }
+  .card { padding: 16px; }
+  h2 { font-size: 23px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="topo">
+    <div class="logo">⚕</div>
+    <div>
+      <h1>Exames Nefro</h1>
+      <p>Padronização de exames laboratoriais</p>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <h2>Padronizador de exames</h2>
+
+  <p class="descricao">
+    Cole os resultados laboratoriais e organize seus
+    exames em uma única linha.
+  </p>
+
+  <section class="card">
+    <label for="entrada">Resultados dos exames</label>
+
+    <textarea id="entrada"
+      placeholder="Cole aqui os resultados dos exames..."></textarea>
+
+    <button class="principal" onclick="padronizar()">
+      Padronizar exames
+    </button>
+
+    <button class="secundario" onclick="limpar()">
+      Limpar
+    </button>
+
+    <p id="status">Aguardando resultados.</p>
+  </section>
+
+  <section class="card">
+    <label>Resultado padronizado</label>
+
+    <div id="resultado">
+      O resultado aparecerá aqui.
+    </div>
+
+    <button class="secundario" onclick="copiar()">
+      Copiar resultado
+    </button>
+  </section>
+
+  <div class="aviso">
+    Confira todos os resultados com os laudos originais.
+    Esta ferramenta auxilia na organização dos exames e
+    não substitui a avaliação profissional.
+    Evite inserir dados que identifiquem pacientes.
+  </div>
+
+</main>
+
+<footer>
+  Exames Nefro © 2026
+</footer>
+
+<script>
+function padronizar() {
+  const texto = document.getElementById("entrada").value.trim();
+
+  if (!texto) {
+    document.getElementById("status").textContent =
+      "Cole os exames antes de continuar.";
+    return;
+  }
+
+  document.getElementById("status").textContent =
+    "Interface criada! O mecanismo de padronização será configurado na próxima etapa.";
+}
+
+function limpar() {
+  document.getElementById("entrada").value = "";
+  document.getElementById("resultado").textContent =
+    "O resultado aparecerá aqui.";
+  document.getElementById("status").textContent =
+    "Campos limpos.";
+}
+
+function copiar() {
+  const texto = document.getElementById("resultado").textContent;
+
+  if (!texto || texto === "O resultado aparecerá aqui.") return;
+
+  navigator.clipboard.writeText(texto).then(() => {
+    document.getElementById("status").textContent =
+      "Resultado copiado!";
+  });
+}
+</script>
+
+</body>
+</html>
