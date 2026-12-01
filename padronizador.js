@@ -1,8 +1,7 @@
 
 /*
  EXAMES NEFRO
- VERSÃO 2 - HEMOGRAMA
- Processamento local, sem API paga.
+ VERSÃO 2.1 - CORREÇÃO DO HEMOGRAMA
 */
 
 const EXAMES_NEFRO = {
@@ -12,6 +11,7 @@ const EXAMES_NEFRO = {
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
+      .replace(/[_-]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
   },
@@ -50,13 +50,32 @@ const EXAMES_NEFRO = {
   },
 
   diferencial: {
+    "segmentado": "Seg",
     "segmentados": "Seg",
+    "neutrofilo": "Seg",
     "neutrofilos": "Seg",
+    "neutrofilos segmentados": "Seg",
+    "seg": "Seg",
+
+    "linfocito": "Linf",
     "linfocitos": "Linf",
+    "linf": "Linf",
+
+    "monocito": "Mono",
     "monocitos": "Mono",
+    "mono": "Mono",
+
+    "eosinofilo": "Eos",
     "eosinofilos": "Eos",
+    "eos": "Eos",
+
+    "basofilo": "Baso",
     "basofilos": "Baso",
-    "bastoes": "Bast"
+    "baso": "Baso",
+
+    "bastao": "Bast",
+    "bastoes": "Bast",
+    "bast": "Bast"
   },
 
   processar(texto) {
@@ -70,19 +89,18 @@ const EXAMES_NEFRO = {
     const absolutos = {};
     const erros = [];
 
-    const ignorar = [
-      "vcm", "hcm", "chcm", "rdw"
-    ];
-
     for (const linha of linhas) {
-      const separador = linha.match(/^(.+?)\s*[:=]\s*(.+)$/);
+
+      const separador = linha.match(
+        /^(.+?)\s*[:=]\s*(.+)$/
+      );
 
       if (!separador) {
         erros.push(linha);
         continue;
       }
 
-      const nomeOriginal = this.normalizarNome(separador[1]);
+      const nome = this.normalizarNome(separador[1]);
       const valor = separador[2].trim();
 
       if (!valor) {
@@ -90,43 +108,40 @@ const EXAMES_NEFRO = {
         continue;
       }
 
-      // Índices que não devem aparecer
-      if (ignorar.includes(nomeOriginal)) {
+      // Ignorar índices não solicitados
+      if (["vcm", "hcm", "chcm", "rdw"].includes(nome)) {
         continue;
       }
 
-      // Diferencial absoluto
-      const absoluto = nomeOriginal.match(
+      // Reconhecimento de valores absolutos
+      const absoluto = nome.match(
         /^(.*?)\s+(?:absoluto|absolutos)$/
       );
 
       if (absoluto) {
-        const base = this.diferencial[absoluto[1]];
+        const chave = this.diferencial[absoluto[1]];
 
-        if (base) {
-          if (absolutos[base]) {
-            erros.push(linha);
-          } else {
-            absolutos[base] = valor;
-          }
+        if (chave && !absolutos[chave]) {
+          absolutos[chave] = valor;
           continue;
         }
       }
 
-      // Diferencial percentual
-      const diferencial = this.diferencial[nomeOriginal];
+      // Reconhecimento do diferencial
+      const chaveDiferencial = this.diferencial[nome];
 
-      if (diferencial) {
-        if (percentuais[diferencial]) {
+      if (chaveDiferencial) {
+        if (percentuais[chaveDiferencial]) {
           erros.push(linha);
         } else {
-          percentuais[diferencial] = valor.replace(/\s*%$/, "");
+          percentuais[chaveDiferencial] =
+            valor.replace(/\s*%$/, "");
         }
         continue;
       }
 
-      // Exames convencionais
-      const abreviacao = this.aliases[nomeOriginal];
+      // Reconhecimento dos demais exames
+      const abreviacao = this.aliases[nome];
 
       if (abreviacao) {
         if (exames[abreviacao]) {
@@ -143,77 +158,82 @@ const EXAMES_NEFRO = {
     if (erros.length) {
       return {
         sucesso: false,
-        mensagem: "Existem linhas não reconhecidas ou duplicadas.",
+        mensagem: "Existem exames não reconhecidos ou duplicados.",
         pendentes: erros
       };
     }
 
     // Montagem do hemograma
-    const hemograma = [];
+    const resultado = [];
 
-    for (const nome of ["Hb", "Ht", "Plaq"]) {
+    ["Hb", "Ht", "Plaq"].forEach(nome => {
       if (exames[nome]) {
-        hemograma.push(`${nome} ${exames[nome]}`);
+        resultado.push(`${nome} ${exames[nome]}`);
       }
-    }
+    });
 
     if (exames.Leuco) {
+
       const ordem = [
-        "Seg", "Linf", "Mono", "Eos", "Baso", "Bast"
+        "Seg", "Linf", "Mono",
+        "Eos", "Baso", "Bast"
       ];
 
       const celulas = [];
 
       for (const nome of ordem) {
-        if (percentuais[nome] && absolutos[nome]) {
-          celulas.push(
-            `${nome} ${percentuais[nome]} - ${absolutos[nome]}`
-          );
-        } else if (percentuais[nome]) {
-          celulas.push(`${nome} ${percentuais[nome]}`);
-        } else if (absolutos[nome]) {
+
+        if (percentuais[nome] !== undefined) {
+
+          let item = `${nome} ${percentuais[nome]}`;
+
+          if (absolutos[nome] !== undefined) {
+            item += ` - ${absolutos[nome]}`;
+          }
+
+          celulas.push(item);
+
+        } else if (absolutos[nome] !== undefined) {
+
           return {
             sucesso: false,
             mensagem:
-              `Falta o percentual de ${nome} para apresentar o valor absoluto com segurança.`
+              `Valor absoluto de ${nome} informado sem percentual correspondente.`
           };
         }
       }
 
-      const diferencialTexto = celulas.length
+      const diferencial = celulas.length
         ? ` (${celulas.join("; ")})`
         : "";
 
-      hemograma.push(`Leuco ${exames.Leuco}${diferencialTexto}`);
+      resultado.push(`Leuco ${exames.Leuco}${diferencial}`);
+
     } else if (
       Object.keys(percentuais).length ||
       Object.keys(absolutos).length
     ) {
       return {
         sucesso: false,
-        mensagem:
-          "Foi informado diferencial de leucócitos, mas falta o total de leucócitos."
+        mensagem: "Diferencial informado sem leucócitos totais."
       };
     }
 
-    // Demais exames
+    // Bioquímica reconhecida nesta versão
     const ordemRestante = [
-      "Cr", "Ur", "Na", "K", "Cl", "CaT", "CaI",
-      "P", "Mg", "Glic", "PCR", "FA", "Tacro",
-      "Lact", "Fe", "CTFF", "CT", "LDL", "HDL", "TG"
+      "Cr", "Ur", "Na", "K", "Cl", "CaT",
+      "CaI", "P", "Mg", "Glic", "PCR",
+      "FA", "Tacro", "Lact", "Fe", "CTFF",
+      "CT", "LDL", "HDL", "TG"
     ];
-
-    const outros = [];
 
     for (const nome of ordemRestante) {
       if (exames[nome]) {
-        outros.push(`${nome} ${exames[nome]}`);
+        resultado.push(`${nome} ${exames[nome]}`);
       }
     }
 
-    const resultado = [...hemograma, ...outros].join(" | ");
-
-    if (!resultado) {
+    if (!resultado.length) {
       return {
         sucesso: false,
         mensagem: "Nenhum exame reconhecido."
@@ -222,7 +242,7 @@ const EXAMES_NEFRO = {
 
     return {
       sucesso: true,
-      resultado
+      resultado: resultado.join(" | ")
     };
   }
 };
